@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Guardian - Emergency Accident Helper System. Automatic accident detection, SOS alerts, and emergency contact management.">
+    <meta name="theme-color" content="#DC2626">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="manifest.json">
+    <title>Guardian - Professional Emergency Response</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body onload="initApp()">
+    <div class="app-container">
+        <!-- ===== SPLASH SCREEN ===== -->
+        <div id="splash-screen" class="splash-screen">
+            <div class="splash-logo">
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div class="splash-title">GUARDIAN</div>
+            <div class="splash-tagline">Advanced Emergency Response</div>
+            <div class="splash-loader">
+                <div class="loader-bar"></div>
+            </div>
+        </div>
+
+        <!-- ==================== LOGIN SCREEN ==================== -->
+        <div id="screen-login" class="screen active">
+            <div class="login-wrapper">
+                <div class="login-card">
+                    <div class="login-logo">
+                        <div class="logo-icon-large">
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <h1 class="login-title">Guardian</h1>
+                    <p class="login-subtitle">Emergency Helper System</p>
+
+                    <div class="login-form">
+                        <label class="input-label">Phone Number</label>
+                        <div class="input-group">
+                            <span class="input-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2">
+                                    <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>
+                                </svg>
+                            </span>
+                            <input type="tel" id="login-phone" class="input-field" placeholder="Enter phone number" value="">
+                        </div>
+
+                        <label class="input-label" style="margin-top: 16px;">OTP Code</label>
+                        <div class="input-group otp-focus">
+                            <input type="text" id="login-otp" class="input-field" placeholder="Enter OTP code" maxlength="6">
+                        </div>
+
+                        <button id="btn-login" class="btn-primary btn-login" onclick="handleLogin()">
+                            Verify & Login
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MAIN APP SCREENS ==================== -->
+        <div id="app-main" class="app-main hidden">
+
+            <!-- Header -->
+            <header class="app-header">
+                <div class="header-left">
+                    <div class="logo-icon-small">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                    </div>
+                    <span class="header-title">Guardian</span>
+                </div>
+                <div class="header-right">
+                    <button class="header-icon-btn" onclick="showScreen('screen-history')" id="header-history-btn">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                    </button>
+                    <button class="header-icon-btn" onclick="showProfileMenu()" id="header-profile-btn">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2">
+                            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- ===== HOME SCREEN ===== -->
+            <div id="screen-home" class="screen active">
+                <div class="home-content">
+                    <!-- Status Card -->
+                    <div id="status-card" class="status-card armed">
+                        <div class="status-card-header">
+                            <div class="status-check-icon">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+                                    <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+                                    <polyline points="22 4 12 14.01 9 11.01"/>
+                                </svg>
+                            </div>
+                            <span id="status-badge" class="status-badge">ACTIVE</span>
+                        </div>
+                        <h2 id="status-title" class="status-title">System Armed</h2>
+                        <p id="status-desc" class="status-desc">Accident detection is active. We're watching over you.</p>
+                    </div>
+
+                    <!-- SOS Button Area -->
+                    <div class="sos-area">
+                        <div class="sos-ring-outer">
+                            <div class="sos-ring-inner">
+                                <button id="sos-btn" class="sos-button" 
+                                    onmousedown="startSOS()" onmouseup="cancelSOS()" 
+                                    ontouchstart="startSOS()" ontouchend="cancelSOS()">
+                                    <div class="sos-icon">
+                                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                                            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                            <line x1="12" y1="9" x2="12" y2="13"/>
+                                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                                        </svg>
+                                    </div>
+                                    <span class="sos-text">SOS</span>
+                                    <span class="sos-subtext">HOLD FOR 3S</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="quick-actions">
+                        <button class="action-card" id="btn-flashlight" onclick="toggleFlashlight()">
+                            <div class="action-icon">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                                </svg>
+                            </div>
+                            <span class="action-label">Flashlight</span>
+                        </button>
+                        <button class="action-card alarm-card" id="btn-alarm" onclick="toggleAlarm()">
+                            <div class="action-icon">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                    <path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/>
+                                </svg>
+                            </div>
+                            <span class="action-label" style="color:white">Alarm</span>
+                        </button>
+                    </div>
+
+                    <!-- Sensor Connectivity Card -->
+                    <div class="sensor-connect-card" onclick="showScreen('screen-sensor')">
+                        <div class="sensor-connect-left">
+                            <div class="sensor-connect-icon">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                                    <path d="M5 12.55a11 11 0 0114.08 0"/>
+                                    <path d="M1.42 9a16 16 0 0121.16 0"/>
+                                    <path d="M8.53 16.11a6 6 0 016.95 0"/>
+                                    <line x1="12" y1="20" x2="12.01" y2="20"/>
+                                </svg>
+                            </div>
+                            <div class="sensor-connect-info">
+                                <span class="sensor-connect-label">Sensor Connection</span>
+                                <span class="sensor-connect-status" id="sensor-home-status">No sensor connected</span>
+                            </div>
+                        </div>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                            <polyline points="9 18 15 12 9 6"/>
+                        </svg>
+                    </div>
+
+                    <!-- Sound Detection -->
+                    <div class="sound-card" id="sound-detection-card">
+                        <div class="sound-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2">
+                                <line x1="1" y1="1" x2="23" y2="23"/>
+                                <path d="M9 9v3a3 3 0 005.12 2.12M15 9.34V4a3 3 0 00-5.94-.6"/>
+                                <path d="M17 16.95A7 7 0 015 12v-2m14 0v2c0 .46-.04.92-.13 1.36"/>
+                                <line x1="12" y1="19" x2="12" y2="23"/>
+                                <line x1="8" y1="23" x2="16" y2="23"/>
+                            </svg>
+                        </div>
+                        <div class="sound-info">
+                            <span class="sound-label">Sound Active</span>
+                            <span class="sound-status">ALWAYS ON</span>
+                        </div>
+                    </div>
+
+                    <!-- Emergency Contacts Preview -->
+                    <div class="contacts-preview">
+                        <div class="contacts-preview-header">
+                            <h3>Emergency Contacts</h3>
+                            <button class="btn-text-red" onclick="showScreen('screen-contacts')">Manage</button>
+                        </div>
+                        <div id="contacts-preview-list" class="contacts-preview-list">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== CONTACTS SCREEN ===== -->
+            <div id="screen-contacts" class="screen">
+                <div class="contacts-content">
+                    <div class="contacts-header-bar">
+                        <button class="close-btn" onclick="showScreen('screen-home')">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5">
+                                <line x1="18" y1="6" x2="6" y2="18"/>
+                                <line x1="6" y1="6" x2="18" y2="18"/>
+                            </svg>
+                        </button>
+                        <h2 class="contacts-page-title">Manage Contacts</h2>
+                    </div>
+
+                    <!-- Add Contact Form -->
+                    <div class="add-contact-card">
+                        <h3 class="add-contact-title">Add New Contact</h3>
+                        <div class="form-group">
+                            <input type="text" id="contact-name" class="input-field-alt" placeholder="Name">
+                        </div>
+                        <div class="form-group">
+                            <input type="tel" id="contact-phone" class="input-field-alt" placeholder="Phone Number">
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="contact-test-call" class="checkbox">
+                            <label for="contact-test-call" class="checkbox-label">Send a test call immediately</label>
+                        </div>
+                        <button class="btn-primary" onclick="addContact()">Add Contact</button>
+                    </div>
+
+                    <!-- Contact List -->
+                    <div id="contacts-list" class="contacts-list">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== HISTORY SCREEN ===== -->
+            <div id="screen-history" class="screen">
+                <div class="history-content">
+                    <div class="contacts-header-bar">
+                        <button class="close-btn" onclick="showScreen('screen-home')">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5">
+                                <line x1="18" y1="6" x2="6" y2="18"/>
+                                <line x1="6" y1="6" x2="18" y2="18"/>
+                            </svg>
+                        </button>
+                        <h2 class="contacts-page-title">Alert History</h2>
+                    </div>
+                    <div id="history-list" class="history-list">
+                        <!-- Populated by JS -->
+                    </div>
+                    <div id="history-empty" class="empty-state">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="1.5">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        <p>No alerts yet</p>
+                        <span>Your emergency alert history will appear here</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== SENSOR CONNECTIVITY SCREEN ===== -->
+            <div id="screen-sensor" class="screen">
+                <div class="sensor-content">
+                    <div class="contacts-header-bar">
+                        <button class="close-btn" onclick="showScreen('screen-home')">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5">
+                                <line x1="18" y1="6" x2="6" y2="18"/>
+                                <line x1="6" y1="6" x2="18" y2="18"/>
+                            </svg>
+                        </button>
+                        <h2 class="contacts-page-title">Sensor Setup</h2>
+                    </div>
+
+                    <!-- Connection Status Banner -->
+                    <div class="sensor-status-banner" id="sensor-status-banner">
+                        <div class="sensor-status-dot disconnected" id="sensor-status-dot"></div>
+                        <div class="sensor-status-info">
+                            <span class="sensor-status-label" id="sensor-status-label">No Sensor Connected</span>
+                            <span class="sensor-status-sub" id="sensor-status-sub">Connect via Bluetooth or WiFi below</span>
+                        </div>
+                    </div>
+
+                    <!-- ===== QUICK CONNECT (Easy Setup) ===== -->
+                    <div class="sensor-section quick-connect-section">
+                        <h3 class="sensor-section-title" style="margin-bottom:4px">⚡ Quick Connect</h3>
+                        <p class="sensor-section-desc" style="margin-bottom:16px">Tap your sensor module to connect instantly</p>
+
+                        <div class="quick-connect-grid">
+                            <button class="quick-connect-btn" onclick="quickConnect('hm10')">
+                                <div class="qc-icon bluetooth">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                                        <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/>
+                                    </svg>
+                                </div>
+                                <span class="qc-name">HM-10</span>
+                                <span class="qc-type">Bluetooth</span>
+                            </button>
+                            <button class="quick-connect-btn" onclick="quickConnect('esp32ble')">
+                                <div class="qc-icon bluetooth">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                                        <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/>
+                                    </svg>
+                                </div>
+                                <span class="qc-name">ESP32</span>
+                                <span class="qc-type">BLE</span>
+                            </button>
+                            <button class="quick-connect-btn" onclick="quickConnect('esp32wifi')">
+                                <div class="qc-icon wifi">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                                        <path d="M5 12.55a11 11 0 0114.08 0"/>
+                                        <path d="M8.53 16.11a6 6 0 016.95 0"/>
+                                        <line x1="12" y1="20" x2="12.01" y2="20"/>
+                                    </svg>
+                                </div>
+                                <span class="qc-name">ESP32</span>
+                                <span class="qc-type">WiFi</span>
+                            </button>
+                            <button class="quick-connect-btn" onclick="quickConnect('phone')">
+                                <div class="qc-icon phone-sensor">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                                        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+                                        <line x1="12" y1="18" x2="12.01" y2="18"/>
+                                    </svg>
+                                </div>
+                                <span class="qc-name">Phone</span>
+                                <span class="qc-type">Built-in</span>
+                            </button>
+                        </div>
+
+                        <div class="qc-help-text">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="12" y1="16" x2="12" y2="12"/>
+                                <line x1="12" y1="8" x2="12.01" y2="8"/>
+                            </svg>
+                            <span>Just tap a button — the app will handle UUIDs and pairing automatically</span>
+                        </div>
+                    </div>
+
+                    <!-- Advanced Setup Toggle -->
+                    <button class="advanced-toggle" id="advanced-toggle" onclick="toggleAdvancedSensor()">
+                        <span>Advanced Setup</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="advanced-chevron">
+                            <polyline points="6 9 12 15 18 9"/>
+                        </svg>
+                    </button>
+
+                    <div id="advanced-sensor-panel" style="display:none">
+                    <!-- Bluetooth Section -->
+                    <div class="sensor-section">
+                        <div class="sensor-section-header">
+                            <div class="sensor-section-icon bluetooth">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                                    <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="sensor-section-title">Bluetooth (BLE)</h3>
+                                <p class="sensor-section-desc">Connect to Arduino/ESP32 via Bluetooth Low Energy</p>
+                            </div>
+                        </div>
+
+                        <div class="sensor-devices-list" id="bt-devices-list">
+                            <!-- Populated by JS -->
+                        </div>
+
+                        <div class="sensor-btn-group">
+                            <button class="btn-sensor scan" id="btn-bt-scan" onclick="scanBluetoothDevices()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="22" y1="12" x2="18" y2="12"/>
+                                    <line x1="6" y1="12" x2="2" y2="12"/>
+                                    <line x1="12" y1="6" x2="12" y2="2"/>
+                                    <line x1="12" y1="22" x2="12" y2="18"/>
+                                </svg>
+                                <span>Scan for Devices</span>
+                            </button>
+                            <button class="btn-sensor disconnect" id="btn-bt-disconnect" onclick="disconnectBluetooth()" style="display:none">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="18" y1="6" x2="6" y2="18"/>
+                                    <line x1="6" y1="6" x2="18" y2="18"/>
+                                </svg>
+                                <span>Disconnect</span>
+                            </button>
+                        </div>
+
+                        <!-- BLE Service UUID Config -->
+                        <div class="sensor-config-row">
+                            <label>Service UUID</label>
+                            <input type="text" id="ble-service-uuid" class="input-field-alt" value="0000ffe0-0000-1000-8000-00805f9b34fb" placeholder="BLE Service UUID">
+                        </div>
+                        <div class="sensor-config-row">
+                            <label>Characteristic UUID</label>
+                            <input type="text" id="ble-char-uuid" class="input-field-alt" value="0000ffe1-0000-1000-8000-00805f9b34fb" placeholder="BLE Characteristic UUID">
+                        </div>
+
+                        <!-- Supported Modules -->
+                        <div class="supported-modules">
+                            <span class="module-badge">HM-10</span>
+                            <span class="module-badge">HC-08</span>
+                            <span class="module-badge">ESP32 BLE</span>
+                            <span class="module-badge">nRF52</span>
+                            <span class="module-badge">Arduino Nano 33</span>
+                        </div>
+                    </div>
+
+                    <!-- WiFi Section -->
+                    <div class="sensor-section">
+                        <div class="sensor-section-header">
+                            <div class="sensor-section-icon wifi">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                                    <path d="M5 12.55a11 11 0 0114.08 0"/>
+                                    <path d="M1.42 9a16 16 0 0121.16 0"/>
+                                    <path d="M8.53 16.11a6 6 0 016.95 0"/>
+                                    <line x1="12" y1="20" x2="12.01" y2="20"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="sensor-section-title">WiFi (WebSocket)</h3>
+                                <p class="sensor-section-desc">Connect to ESP8266/ESP32 over local network</p>
+                            </div>
+                        </div>
+
+                        <div class="sensor-config-row">
+                            <label>Sensor IP Address</label>
+                            <input type="text" id="wifi-ip" class="input-field-alt" value="192.168.1.100" placeholder="e.g. 192.168.1.100">
+                        </div>
+                        <div class="sensor-config-row">
+                            <label>Port</label>
+                            <input type="number" id="wifi-port" class="input-field-alt" value="81" placeholder="e.g. 81">
+                        </div>
+
+                        <div class="sensor-btn-group">
+                            <button class="btn-sensor connect-wifi" id="btn-wifi-connect" onclick="connectWiFiSensor()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M5 12.55a11 11 0 0114.08 0"/>
+                                    <path d="M8.53 16.11a6 6 0 016.95 0"/>
+                                    <line x1="12" y1="20" x2="12.01" y2="20"/>
+                                </svg>
+                                <span>Connect via WiFi</span>
+                            </button>
+                            <button class="btn-sensor disconnect" id="btn-wifi-disconnect" onclick="disconnectWiFi()" style="display:none">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="18" y1="6" x2="6" y2="18"/>
+                                    <line x1="6" y1="6" x2="18" y2="18"/>
+                                </svg>
+                                <span>Disconnect WiFi</span>
+                            </button>
+                        </div>
+
+                        <!-- Supported Modules -->
+                        <div class="supported-modules">
+                            <span class="module-badge">ESP8266</span>
+                            <span class="module-badge">ESP32 WiFi</span>
+                            <span class="module-badge">NodeMCU</span>
+                            <span class="module-badge">Wemos D1</span>
+                        </div>
+                    </div>
+                    </div>
+
+                    <!-- Live Sensor Data -->
+                    <div class="sensor-section" id="live-sensor-section" style="display:none">
+                        <h3 class="sensor-section-title" style="margin-bottom:14px">📡 Live Sensor Data</h3>
+                        <div class="live-sensor-grid">
+                            <div class="live-sensor-item">
+                                <span class="live-sensor-label">G-FORCE</span>
+                                <span class="live-sensor-value" id="live-gforce">--</span>
+                            </div>
+                            <div class="live-sensor-item">
+                                <span class="live-sensor-label">ROTATION</span>
+                                <span class="live-sensor-value" id="live-rotation">--</span>
+                            </div>
+                            <div class="live-sensor-item">
+                                <span class="live-sensor-label">TEMPERATURE</span>
+                                <span class="live-sensor-value" id="live-temp">--</span>
+                            </div>
+                            <div class="live-sensor-item">
+                                <span class="live-sensor-label">VIBRATION</span>
+                                <span class="live-sensor-value" id="live-vibration">--</span>
+                            </div>
+                        </div>
+                        <div class="sensor-data-bar">
+                            <span class="data-bar-label">Signal Strength</span>
+                            <div class="data-bar-track">
+                                <div class="data-bar-fill" id="signal-bar" style="width:0%"></div>
+                            </div>
+                            <span class="data-bar-value" id="signal-value">0%</span>
+                        </div>
+                    </div>
+
+                    <!-- Crash Threshold Settings -->
+                    <div class="sensor-section">
+                        <h3 class="sensor-section-title" style="margin-bottom:6px">⚙️ Crash Detection Settings</h3>
+                        <p class="sensor-section-desc" style="margin-bottom:14px">Set the G-force threshold to trigger emergency alerts</p>
+
+                        <div class="threshold-setting">
+                            <div class="threshold-header">
+                                <span class="threshold-label">G-Force Threshold</span>
+                                <span class="threshold-value" id="threshold-display">3.0G</span>
+                            </div>
+                            <input type="range" id="gforce-threshold" class="threshold-slider" min="1.5" max="8" step="0.5" value="3.0" oninput="updateThreshold(this.value)">
+                            <div class="threshold-range-labels">
+                                <span>1.5G (Sensitive)</span>
+                                <span>8.0G (Hard)</span>
+                            </div>
+                        </div>
+
+                        <div class="threshold-setting">
+                            <div class="threshold-header">
+                                <span class="threshold-label">Countdown Time</span>
+                                <span class="threshold-value" id="countdown-display">10s</span>
+                            </div>
+                            <input type="range" id="countdown-setting" class="threshold-slider" min="5" max="30" step="5" value="10" oninput="updateCountdown(this.value)">
+                            <div class="threshold-range-labels">
+                                <span>5s (Fast)</span>
+                                <span>30s (Slow)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Data Format Help -->
+                    <div class="sensor-section help-section">
+                        <h3 class="sensor-section-title" style="margin-bottom:10px">📋 Arduino Data Format</h3>
+                        <div class="code-block">
+                            <code>G:4.5,R:45,T:28.5,V:120</code>
+                        </div>
+                        <div class="format-table">
+                            <div class="format-row">
+                                <span class="format-key">G</span>
+                                <span class="format-desc">G-Force value (float)</span>
+                            </div>
+                            <div class="format-row">
+                                <span class="format-key">R</span>
+                                <span class="format-desc">Rotation in °/s (int)</span>
+                            </div>
+                            <div class="format-row">
+                                <span class="format-key">T</span>
+                                <span class="format-desc">Temperature in °C (float)</span>
+                            </div>
+                            <div class="format-row">
+                                <span class="format-key">V</span>
+                                <span class="format-desc">Vibration level (int)</span>
+                            </div>
+                        </div>
+                        <p class="format-note">Send data as comma-separated key:value pairs via BLE characteristic or WebSocket message.</p>
+                    </div>
+
+                    <!-- Android Install Button -->
+                    <div class="sensor-section" id="install-section" style="display:none">
+                        <div class="sensor-section-header">
+                            <div class="sensor-section-icon android">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+                                    <line x1="12" y1="18" x2="12.01" y2="18"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="sensor-section-title">Install on Android</h3>
+                                <p class="sensor-section-desc">Add to home screen for native app experience</p>
+                            </div>
+                        </div>
+                        <button class="btn-sensor install" id="btn-install" onclick="installPWA()">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            <span>Install Guardian App</span>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Bottom Navigation -->
+            <nav class="bottom-nav">
+                <button class="nav-item active" id="nav-home" onclick="showScreen('screen-home')">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                    <span>HOME</span>
+                </button>
+                <button class="nav-item" id="nav-sensor" onclick="showScreen('screen-sensor')">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M5 12.55a11 11 0 0114.08 0"/>
+                        <path d="M1.42 9a16 16 0 0121.16 0"/>
+                        <path d="M8.53 16.11a6 6 0 016.95 0"/>
+                        <line x1="12" y1="20" x2="12.01" y2="20"/>
+                    </svg>
+                    <span>SENSOR</span>
+                </button>
+                <button class="nav-item" id="nav-contacts" onclick="showScreen('screen-contacts')">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 00-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 010 7.75"/>
+                    </svg>
+                    <span>CONTACTS</span>
+                </button>
+                <button class="nav-item" id="nav-history" onclick="showScreen('screen-history')">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    <span>HISTORY</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- ==================== EMERGENCY DETECTED OVERLAY ==================== -->
+        <div id="screen-emergency" class="emergency-overlay hidden">
+            <div class="emergency-content">
+                <div class="emergency-pulse-ring">
+                    <div class="emergency-icon">
+                        <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <h1 class="emergency-title">EMERGENCY<br>DETECTED</h1>
+                <p class="emergency-subtitle">Initiating automated calls and SMS alerts in...</p>
+                <div class="emergency-countdown" id="emergency-countdown">10</div>
+
+                <!-- Live Movement Card -->
+                <div class="live-movement-card">
+                    <div class="movement-header">
+                        <span class="movement-title">LIVE MOVEMENT</span>
+                        <div class="movement-dots">
+                            <span class="dot"></span>
+                            <span class="dot"></span>
+                            <span class="dot"></span>
+                        </div>
+                    </div>
+                    <div class="movement-data">
+                        <div class="movement-item">
+                            <span class="movement-label">G-FORCE</span>
+                            <span class="movement-value" id="gforce-value">0.88G</span>
+                        </div>
+                        <div class="movement-item">
+                            <span class="movement-label">ROTATION</span>
+                            <span class="movement-value" id="rotation-value">0°/s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Location Info -->
+                <div class="location-card">
+                    <div class="location-header">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        <span class="location-title">LOCATION DETECTED</span>
+                    </div>
+                    <p class="location-text" id="location-text">Acquiring GPS coordinates...</p>
+                </div>
+
+                <!-- Actions Being Taken -->
+                <div class="emergency-actions-list">
+                    <div class="emergency-action-item" id="action-call">
+                        <div class="action-status pending">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <circle cx="12" cy="12" r="10"/>
+                            </svg>
+                        </div>
+                        <span>Calling emergency services (108)</span>
+                    </div>
+                    <div class="emergency-action-item" id="action-sms">
+                        <div class="action-status pending">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <circle cx="12" cy="12" r="10"/>
+                            </svg>
+                        </div>
+                        <span>Sending SMS to saved contacts</span>
+                    </div>
+                    <div class="emergency-action-item" id="action-location">
+                        <div class="action-status pending">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <circle cx="12" cy="12" r="10"/>
+                            </svg>
+                        </div>
+                        <span>Sharing live location</span>
+                    </div>
+                    <div class="emergency-action-item" id="action-police">
+                        <div class="action-status pending">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <circle cx="12" cy="12" r="10"/>
+                            </svg>
+                        </div>
+                        <span>Alerting police (100)</span>
+                    </div>
+                </div>
+
+                <button class="btn-cancel-emergency" onclick="cancelEmergency()">
+                    I AM SAFE (CANCEL)
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== ALERT SENT CONFIRMATION ==================== -->
+        <div id="screen-alert-sent" class="alert-sent-overlay hidden">
+            <div class="alert-sent-content">
+                <div class="alert-sent-icon">
+                    <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                </div>
+                <h2>Alerts Sent!</h2>
+                <p>Emergency services and your contacts have been notified with your location.</p>
+                <div class="alert-sent-details" id="alert-sent-details">
+                    <!-- Populated by JS -->
+                </div>
+                <button class="btn-primary" onclick="dismissAlertSent()" style="margin-top:20px;">Return Home</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Audio element for alarm -->
+    <audio id="alarm-audio" loop preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACA" type="audio/wav">
+    </audio>
+
+    <script src="app.js"></script>
+</body>
+</html>
